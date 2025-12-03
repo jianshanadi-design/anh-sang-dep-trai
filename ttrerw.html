@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Check this out</title>
+<style>
+  html,body{
+    height:100%;
+    margin:0;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;
+    background:#111;
+    color:#fff;
+  }
+  .container{
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    text-align:center;
+    padding:20px;
+  }
+  .fake-link{
+    color:#0a84ff;
+    text-decoration:underline;
+    cursor:pointer;
+    font-size:16px;
+  }
+  .message{
+    font-size:32px;
+    font-weight:700;
+    padding:20px;
+    border-radius:16px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    transform: scale(0.95);
+    opacity:0;
+    transition: transform .4s ease, opacity .4s ease;
+  }
+  .message.show{
+    transform: scale(1);
+    opacity:1;
+  }
+  /* lớn, đọc rõ trên điện thoại */
+  @media (max-width:600px){
+    .message{ font-size:28px; padding:18px; }
+    .fake-link{ font-size:18px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container" id="container">
+    <!-- Link trông bình thường để dụ bấm -->
+    <div id="before">
+      <div style="margin-bottom:18px">Có cái này hay lắm, bấm xem nha</div>
+      <div class="fake-link" id="trigger">Xem ảnh mới</div>
+    </div>
+
+    <!-- Nơi hiển thị thông điệp toàn màn hình -->
+    <div id="after" style="display:none; width:100%; height:100%;">
+      <div class="container">
+        <div id="message" class="message">Tôi công nhận anh sáng đẹp trai nhất</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === Cách A: dùng file mp3 cùng thư mục === -->
+  <audio id="aud" preload="auto">
+    <source src="anh_sang_dep_trai.mp3" type="audio/mpeg">
+    <!-- Nếu bạn muốn nhúng Base64 thay cho src trên, xóa thẻ <source> và uncomment phần dưới -->
+    <!-- <source src="data:audio/mpeg;base64,PASTE_BASE64_HERE" type="audio/mpeg"> -->
+  </audio>
+
+<script>
+(function(){
+  const trigger = document.getElementById('trigger');
+  const before = document.getElementById('before');
+  const after = document.getElementById('after');
+  const message = document.getElementById('message');
+  const audio = document.getElementById('aud');
+
+  function showMessageAndPlay(){
+    // Try request fullscreen (may fail on desktop or be blocked, but we ignore)
+    const el = document.documentElement;
+    const reqFull = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if(reqFull){
+      try { reqFull.call(el); } catch(e){ /* ignore */ }
+    }
+
+    // Hide before, show after
+    before.style.display = 'none';
+    after.style.display = 'block';
+
+    // Small delay so CSS transition triggers
+    setTimeout(() => { message.classList.add('show'); }, 20);
+
+    // Try vibrate (mobile)
+    if (navigator.vibrate) {
+      navigator.vibrate([100,70,100]);
+    }
+
+    // Play audio (this click counts as user interaction so browsers should allow)
+    audio.currentTime = 0;
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        // nếu play bị chặn, hiển thị một nút play lớn
+        console.warn('Auto-play failed:', err);
+        showPlayButton();
+      });
+    }
+  }
+
+  function showPlayButton(){
+    // fallback: thêm nút Play nếu browser chặn (người dùng cần bấm 1 lần nữa)
+    const btn = document.createElement('button');
+    btn.textContent = 'Play';
+    btn.style.fontSize='20px';
+    btn.style.padding='12px 18px';
+    btn.style.marginTop='18px';
+    btn.onclick = () => { audio.play(); btn.remove(); };
+    message.parentElement.appendChild(btn);
+  }
+
+  // Khi người dùng bấm vào link (được coi là tương tác)
+  trigger.addEventListener('click', showMessageAndPlay);
+
+  // Hỗ trợ cho trường hợp dùng ENTER/touch
+  trigger.addEventListener('keypress', (e) => { if(e.key==='Enter') showMessageAndPlay(); });
+
+})();
+</script>
+</body>
+</html>
